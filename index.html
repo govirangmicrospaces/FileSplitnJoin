@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Splitter & Joiner</title>
+    <style>
+        /* CSS Variables for theming */
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #3b82f6;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f3f4f6;
+            --bg-tertiary: #e5e7eb;
+            --text-primary: #111827;
+            --text-secondary: #6b7280;
+            --border-color: #d1d5db;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #3b82f6;
+            --primary-hover: #2563eb;
+            --success-color: #10b981;
+            --error-color: #ef4444;
+            --warning-color: #f59e0b;
+            --info-color: #60a5fa;
+            --bg-primary: #1f2937;
+            --bg-secondary: #111827;
+            --bg-tertiary: #374151;
+            --text-primary: #f9fafb;
+            --text-secondary: #9ca3af;
+            --border-color: #4b5563;
+            --shadow: rgba(0, 0, 0, 0.3);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* Header */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background-color: var(--bg-primary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .theme-toggle {
+            background: var(--bg-tertiary);
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 1.25rem;
+            transition: transform 0.2s;
+        }
+
+        .theme-toggle:hover {
+            transform: scale(1.1);
+        }
+
+        /* Main Container */
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            position: sticky;
+            top: 100px;
+            height: fit-content;
+            background: var(--bg-primary);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px var(--shadow);
+        }
+
+        .mode-selector {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 0.75rem;
+            border: 2px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--border-color);
+            border-radius: 0.5rem;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem;
+            background: var(--bg-secondary);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .radio-option:hover {
+            background: var(--bg-tertiary);
+        }
+
+        .radio-option input[type="radio"] {
+            width: auto;
+            cursor: pointer;
+        }
+
+        /* Main Content */
+        .main-content {
+            background: var(--bg-primary);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            box-shadow: 0 4px 6px var(--shadow);
+        }
+
+        .drop-zone {
+            border: 3px dashed var(--border-color);
+            border-radius: 0.75rem;
+            padding: 3rem;
+            text-align: center;
+            background: var(--bg-secondary);
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 2rem;
+        }
+
+        .drop-zone:hover,
+        .drop-zone.drag-over {
+            border-color: var(--primary-color);
+            background: var(--bg-tertiary);
+        }
+
+        .drop-zone-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .drop-zone-text {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        /* Progress Section */
+        .progress-section {
+            display: none;
+            margin-bottom: 2rem;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-bar-container {
+            background: var(--bg-secondary);
+            border-radius: 0.5rem;
+            height: 2rem;
+            overflow: hidden;
+            margin-bottom: 1rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--info-color));
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        /* File Info */
+        .file-info {
+            background: var(--bg-secondary);
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .file-info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .file-info-row:last-child {
+            border-bottom: none;
+        }
+
+        .file-info-label {
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .file-info-value {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Chunks List */
+        .chunks-list {
+            display: grid;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .chunk-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            background: var(--bg-secondary);
+            border-radius: 0.5rem;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .chunk-info {
+            flex: 1;
+        }
+
+        .chunk-name {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .chunk-size {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .chunk-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-icon {
+            padding: 0.5rem;
+            background: var(--bg-tertiary);
+            border: none;
+            border-radius: 0.375rem;
+            cursor: pointer;
+            font-size: 1.125rem;
+            transition: all 0.2s;
+        }
+
+        .btn-icon:hover {
+            background: var(--border-color);
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 5rem;
+            right: 2rem;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            min-width: 300px;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: 0 4px 12px var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease-out;
+            background: var(--bg-primary);
+            border-left: 4px solid;
+        }
+
+        .toast.success {
+            border-color: var(--success-color);
+        }
+
+        .toast.error {
+            border-color: var(--error-color);
+        }
+
+        .toast.info {
+            border-color: var(--info-color);
+        }
+
+        .toast.warning {
+            border-color: var(--warning-color);
+        }
+
+        .toast-icon {
+            font-size: 1.5rem;
+        }
+
+        .toast-message {
+            flex: 1;
+        }
+
+        .toast-close {
+            background: none;
+            border: none;
+            font-size: 1.25rem;
+            cursor: pointer;
+            color: var(--text-secondary);
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-primary);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 20px 25px var(--shadow);
+        }
+
+        .modal-header {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .modal-body {
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 0.75rem;
+            justify-content: flex-end;
+        }
+
+        /* User Guide */
+        .user-guide {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: var(--bg-secondary);
+            border-radius: 0.75rem;
+            border-left: 4px solid var(--info-color);
+        }
+
+        .user-guide h3 {
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+        }
+
+        .user-guide-content {
+            display: none;
+        }
+
+        .user-guide-content.active {
+            display: block;
+        }
+
+        .user-guide ol {
+            margin-left: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .user-guide li {
+            margin-bottom: 0.5rem;
+        }
+
+        .guide-toggle {
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .guide-toggle-icon {
+            transition: transform 0.3s;
+        }
+
+        .guide-toggle-icon.active {
+            transform: rotate(180deg);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+                padding: 1rem;
+            }
+
+            .sidebar {
+                position: static;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 1.25rem;
+            }
+
+            .toast-container {
+                right: 1rem;
+                left: 1rem;
+            }
+
+            .toast {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>🔧 File Splitter & Joiner</h1>
+        <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">🌙</button>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Modal -->
+    <div class="modal-overlay" id="modalOverlay">
+        <div class="modal">
+            <div class="modal-header" id="modalHeader">Confirmation</div>
+            <div class="modal-body" id="modalBody">Are you sure?</div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                <button class="btn btn-primary" id="modalConfirmBtn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="mode-selector">
+                <button class="mode-btn active" data-mode="split" onclick="setMode('split')">
+                    Split File
+                </button>
+                <button class="mode-btn" data-mode="join" onclick="setMode('join')">
+                    Join Files
+                </button>
+            </div>
+
+            <!-- Split Options -->
+            <div id="splitOptions">
+                <div class="form-group">
+                    <label>Split Method</label>
+                    <div class="radio-group">
+                        <label class="radio-option">
+                            <input type="radio" name="splitMethod" value="size" checked onchange="updateSplitMethod()">
+                            <span>By Size</span>
+                        </label>
+                        <label class="radio-option">
+                            <input type="radio" name="splitMethod" value="parts" onchange="updateSplitMethod()">
+                            <span>By Number of Parts</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-group" id="sizeInputGroup">
+                    <label for="chunkSize">Chunk Size</label>
+                    <input type="number" id="chunkSize" value="10" min="1" placeholder="Enter size">
+                    <select id="sizeUnit" style="margin-top: 0.5rem;">
+                        <option value="MB">MB (Megabytes)</option>
+                        <option value="KB">KB (Kilobytes)</option>
+                        <option value="GB">GB (Gigabytes)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="partsInputGroup" style="display: none;">
+                    <label for="numberOfParts">Number of Parts</label>
+                    <input type="number" id="numberOfParts" value="5" min="2" placeholder="Enter number of parts">
+                </div>
+
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="generateChecksum" checked>
+                        Generate MD5 Checksum
+                    </label>
+                </div>
+            </div>
+
+            <!-- Join Options -->
+            <div id="joinOptions" style="display: none;">
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="verifyChecksum" checked>
+                        Verify File Integrity
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Drop Zone -->
+            <div class="drop-zone" id="dropZone">
+                <div class="drop-zone-icon">📁</div>
+                <div class="drop-zone-text">
+                    <strong>Click to select file(s)</strong> or drag and drop here
+                </div>
+                <input type="file" class="file-input" id="fileInput" multiple>
+            </div>
+
+            <!-- Progress Section -->
+            <div class="progress-section" id="progressSection">
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar">0%</div>
+                </div>
+                <div class="progress-info">
+                    <span id="progressText">Processing...</span>
+                    <span id="progressStats">0 / 0</span>
+                </div>
+            </div>
+
+            <!-- File Info -->
+            <div id="fileInfoSection" style="display: none;">
+                <div class="file-info" id="fileInfo"></div>
+
+                <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+                    <button class="btn btn-primary" id="processBtn" onclick="processFile()">
+                        <span id="processBtnText">Split File</span>
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetApp()">Reset</button>
+                </div>
+            </div>
+
+            <!-- Chunks Section -->
+            <div id="chunksSection" style="display: none;">
+                <h3 style="margin-bottom: 1rem;">Generated Chunks</h3>
+                <div class="chunks-list" id="chunksList"></div>
+                <div style="margin-top: 1.5rem;">
+                    <button class="btn btn-primary" onclick="downloadAllChunks()">
+                        Download All Chunks
+                    </button>
+                    <button class="btn btn-secondary" onclick="downloadChecksumFile()" style="margin-left: 0.5rem;">
+                        Download Checksum File
+                    </button>
+                </div>
+            </div>
+
+            <!-- User Guide -->
+            <div class="user-guide">
+                <div class="guide-toggle" onclick="toggleGuide()">
+                    <h3>📖 How to Use This Tool</h3>
+                    <span class="guide-toggle-icon" id="guideIcon">▼</span>
+                </div>
+                <div class="user-guide-content" id="guideContent">
+                    <div style="margin-bottom: 1rem;">
+                        <strong>Splitting Files:</strong>
+                        <ol>
+                            <li>Click "Split File" mode in the left panel</li>
+                            <li>Choose split method: by size or by number of parts</li>
+                            <li>Click or drag a file into the drop zone</li>
+                            <li>Review file info and click "Split File"</li>
+                            <li>Download individual chunks or all at once</li>
+                        </ol>
+                    </div>
+                    <div>
+                        <strong>Joining Files:</strong>
+                        <ol>
+                            <li>Click "Join Files" mode in the left panel</li>
+                            <li>Select all chunk files at once (use Ctrl/Cmd+Click)</li>
+                            <li>The tool will automatically detect and order chunks</li>
+                            <li>Click "Join Files" to reassemble</li>
+                            <li>Download the reconstructed file</li>
+                        </ol>
+                    </div>
+                    <div style="margin-top: 1rem; padding: 0.75rem; background: var(--bg-primary); border-radius: 0.5rem;">
+                        <strong>💡 Tips:</strong>
+                        <ul style="margin-left: 1.5rem; margin-top: 0.5rem;">
+                            <li>MD5 checksums ensure file integrity</li>
+                            <li>All processing happens in your browser</li>
+                            <li>No files are uploaded to any server</li>
+                            <li>Works offline after initial load</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Database name constant
+        const DB_NAME = 'FileSplitterJoiner_DB';
+        const STORE_NAME = 'chunks';
+
+        // Application state
+        let appState = {
+            mode: 'split',
+            currentFile: null,
+            chunks: [],
+            selectedFiles: [],
+            theme: localStorage.getItem('theme') || 'light'
+        };
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            initDropZone();
+            initIndexedDB();
+        });
+
+        // Theme Management
+        function initTheme() {
+            document.documentElement.setAttribute('data-theme', appState.theme);
+            updateThemeIcon();
+        }
+
+        function toggleTheme() {
+            appState.theme = appState.theme === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', appState.theme);
+            localStorage.setItem('theme', appState.theme);
+            updateThemeIcon();
+        }
+
+        function updateThemeIcon() {
+            const icon = appState.theme === 'light' ? '🌙' : '☀️';
+            document.querySelector('.theme-toggle').textContent = icon;
+        }
+
+        // IndexedDB Management
+        function initIndexedDB() {
+            const request = indexedDB.open(DB_NAME, 1);
+
+            request.onerror = () => {
+                console.error('IndexedDB initialization failed');
+            };
+
+            request.onsuccess = () => {
+                console.log('IndexedDB initialized successfully');
+            };
+
+            request.onupgradeneeded = (event) => {
+                const db = event.target.result;
+                if (!db.objectStoreNames.contains(STORE_NAME)) {
+                    db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                }
+            };
+        }
+
+        // Mode Management
+        function setMode(mode) {
+            appState.mode = mode;
+
+            // Update buttons
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+
+            // Update options visibility
+            document.getElementById('splitOptions').style.display = mode === 'split' ? 'block' : 'none';
+            document.getElementById('joinOptions').style.display = mode === 'join' ? 'block' : 'none';
+
+            // Update file input
+            document.getElementById('fileInput').multiple = mode === 'join';
+
+            // Update button text
+            document.getElementById('processBtnText').textContent = 
+                mode === 'split' ? 'Split File' : 'Join Files';
+
+            // Reset app
+            resetApp();
+        }
+
+        function updateSplitMethod() {
+            const method = document.querySelector('input[name="splitMethod"]:checked').value;
+            document.getElementById('sizeInputGroup').style.display = method === 'size' ? 'block' : 'none';
+            document.getElementById('partsInputGroup').style.display = method === 'parts' ? 'block' : 'none';
+        }
+
+        // Drop Zone
+        function initDropZone() {
+            const dropZone = document.getElementById('dropZone');
+            const fileInput = document.getElementById('fileInput');
+
+            dropZone.addEventListener('click', () => fileInput.click());
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+                handleFiles(e.dataTransfer.files);
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                handleFiles(e.target.files);
+            });
+        }
+
+        function handleFiles(files) {
+            if (!files || files.length === 0) return;
+
+            if (appState.mode === 'split') {
+                if (files.length > 1) {
+                    showToast('Please select only one file for splitting', 'warning');
+                    return;
+                }
+                appState.currentFile = files[0];
+                displayFileInfo();
+            } else {
+                appState.selectedFiles = Array.from(files);
+                displayMultipleFilesInfo();
+            }
+        }
+
+        function displayFileInfo() {
+            const file = appState.currentFile;
+            const fileInfoSection = document.getElementById('fileInfoSection');
+            const fileInfo = document.getElementById('fileInfo');
+
+            fileInfo.innerHTML = `
+                <div class="file-info-row">
+                    <span class="file-info-label">File Name:</span>
+                    <span class="file-info-value">${file.name}</span>
+                </div>
+                <div class="file-info-row">
+                    <span class="file-info-label">File Size:</span>
+                    <span class="file-info-value">${formatFileSize(file.size)}</span>
+                </div>
+                <div class="file-info-row">
+                    <span class="file-info-label">File Type:</span>
+                    <span class="file-info-value">${file.type || 'Unknown'}</span>
+                </div>
+            `;
+
+            fileInfoSection.style.display = 'block';
+            document.getElementById('chunksSection').style.display = 'none';
+        }
+
+        function displayMultipleFilesInfo() {
+            const files = appState.selectedFiles;
+            const fileInfoSection = document.getElementById('fileInfoSection');
+            const fileInfo = document.getElementById('fileInfo');
+
+            const totalSize = files.reduce((sum, file) => sum + file.size, 0);
+
+            fileInfo.innerHTML = `
+                <div class="file-info-row">
+                    <span class="file-info-label">Files Selected:</span>
+                    <span class="file-info-value">${files.length}</span>
+                </div>
+                <div class="file-info-row">
+                    <span class="file-info-label">Total Size:</span>
+                    <span class="file-info-value">${formatFileSize(totalSize)}</span>
+                </div>
+            `;
+
+            fileInfoSection.style.display = 'block';
+            document.getElementById('chunksSection').style.display = 'none';
+        }
+
+        // File Processing
+        async function processFile() {
+            if (appState.mode === 'split') {
+                await splitFile();
+            } else {
+                await joinFiles();
+            }
+        }
+
+        async function splitFile() {
+            const file = appState.currentFile;
+            if (!file) {
+                showToast('Please select a file first', 'error');
+                return;
+            }
+
+            const method = document.querySelector('input[name="splitMethod"]:checked').value;
+            let chunkSize;
+            let numberOfChunks;
+
+            if (method === 'size') {
+                const size = parseFloat(document.getElementById('chunkSize').value);
+                const unit = document.getElementById('sizeUnit').value;
+                const multiplier = {
+                    'KB': 1024,
+                    'MB': 1024 * 1024,
+                    'GB': 1024 * 1024 * 1024
+                };
+                chunkSize = size * multiplier[unit];
+                numberOfChunks = Math.ceil(file.size / chunkSize);
+            } else {
+                numberOfChunks = parseInt(document.getElementById('numberOfParts').value);
+                chunkSize = Math.ceil(file.size / numberOfChunks);
+            }
+
+            if (chunkSize >= file.size && numberOfChunks === 1) {
+                showToast('Chunk size is too large. File will not be split.', 'warning');
+                return;
+            }
+
+            showProgress();
+            appState.chunks = [];
+
+            const generateChecksum = document.getElementById('generateChecksum').checked;
+            let checksumData = {
+                originalFileName: file.name,
+                originalSize: file.size,
+                originalType: file.type,
+                totalChunks: numberOfChunks,
+                chunkSize: chunkSize,
+                chunks: []
+            };
+
+            for (let i = 0; i < numberOfChunks; i++) {
+                const start = i * chunkSize;
+                const end = Math.min(start + chunkSize, file.size);
+                const chunk = file.slice(start, end);
+
+                const extension = file.name.includes('.') ? '.' + file.name.split('.').pop() : '';
+                const baseName = file.name.replace(extension, '');
+                const chunkName = `${baseName}.part${String(i + 1).padStart(3, '0')}${extension}`;
+
+                let md5Hash = '';
+                if (generateChecksum) {
+                    md5Hash = await calculateMD5(chunk);
+                }
+
+                appState.chunks.push({
+                    name: chunkName,
+                    blob: chunk,
+                    size: chunk.size,
+                    index: i + 1,
+                    md5: md5Hash
+                });
+
+                if (generateChecksum) {
+                    checksumData.chunks.push({
+                        index: i + 1,
+                        name: chunkName,
+                        size: chunk.size,
+                        md5: md5Hash
+                    });
+                }
+
+                updateProgress((i + 1) / numberOfChunks * 100, `Processing chunk ${i + 1} of ${numberOfChunks}`, `${i + 1} / ${numberOfChunks}`);
+            }
+
+            if (generateChecksum) {
+                const checksumBlob = new Blob([JSON.stringify(checksumData, null, 2)], { type: 'application/json' });
+                appState.checksumFile = {
+                    name: `${file.name}.checksum.json`,
+                    blob: checksumBlob
+                };
+            }
+
+            hideProgress();
+            displayChunks();
+            showToast(`File split into ${numberOfChunks} chunks successfully!`, 'success');
+        }
+
+        async function joinFiles() {
+            const files = appState.selectedFiles;
+            if (files.length === 0) {
+                showToast('Please select chunk files to join', 'error');
+                return;
+            }
+
+            // Sort files by part number
+            const sortedFiles = files.sort((a, b) => {
+                const aMatch = a.name.match(/\.part(\d+)\./);
+                const bMatch = b.name.match(/\.part(\d+)\./);
+                const aNum = aMatch ? parseInt(aMatch[1]) : 0;
+                const bNum = bMatch ? parseInt(bMatch[1]) : 0;
+                return aNum - bNum;
+            });
+
+            showProgress();
+            const chunkBlobs = [];
+
+            // Read each file as ArrayBuffer and convert to Blob
+            for (let i = 0; i < sortedFiles.length; i++) {
+                const file = sortedFiles[i];
+
+                // Skip checksum file
+                if (file.name.includes('.checksum.json')) {
+                    continue;
+                }
+
+                try {
+                    const arrayBuffer = await readFileAsArrayBuffer(file);
+                    const blob = new Blob([arrayBuffer], { type: 'application/octet-stream' });
+                    chunkBlobs.push(blob);
+
+                    updateProgress((i + 1) / sortedFiles.length * 100, 
+                        `Reading chunk ${i + 1} of ${sortedFiles.length}`, 
+                        `${i + 1} / ${sortedFiles.length}`);
+                } catch (error) {
+                    console.error('Error reading file:', error);
+                    showToast(`Error reading ${file.name}: ${error.message}`, 'error');
+                    hideProgress();
+                    return;
+                }
+            }
+
+            if (chunkBlobs.length === 0) {
+                showToast('No valid chunk files found', 'error');
+                hideProgress();
+                return;
+            }
+
+            // Combine chunks into single blob
+            const combinedBlob = new Blob(chunkBlobs, { type: 'application/octet-stream' });
+
+            // Verify checksum if enabled
+            const verifyChecksum = document.getElementById('verifyChecksum').checked;
+            if (verifyChecksum) {
+                const checksumFile = files.find(f => f.name.includes('.checksum.json'));
+                if (checksumFile) {
+                    try {
+                        const checksumText = await checksumFile.text();
+                        const checksumData = JSON.parse(checksumText);
+
+                        // Verify each chunk
+                        let allValid = true;
+                        for (let i = 0; i < Math.min(chunkBlobs.length, checksumData.chunks.length); i++) {
+                            const chunkMD5 = await calculateMD5(chunkBlobs[i]);
+                            if (chunkMD5 !== checksumData.chunks[i].md5) {
+                                allValid = false;
+                                showToast(`Checksum mismatch for chunk ${i + 1}!`, 'error');
+                                break;
+                            }
+                        }
+
+                        if (allValid) {
+                            showToast('All chunks verified successfully!', 'success');
+                        } else {
+                            hideProgress();
+                            return;
+                        }
+                    } catch (error) {
+                        console.error('Error verifying checksum:', error);
+                        showToast('Error verifying checksum: ' + error.message, 'warning');
+                    }
+                } else {
+                    showToast('No checksum file found. Proceeding without verification.', 'warning');
+                }
+            }
+
+            hideProgress();
+
+            // Get original filename
+            const firstFile = sortedFiles[0].name;
+            let originalName = firstFile.replace(/\.part\d+\./, '.');
+
+            // Try to get original name from checksum file
+            const checksumFile = files.find(f => f.name.includes('.checksum.json'));
+            if (checksumFile) {
+                try {
+                    const checksumText = await checksumFile.text();
+                    const checksumData = JSON.parse(checksumText);
+                    if (checksumData.originalFileName) {
+                        originalName = checksumData.originalFileName;
+                    }
+                } catch (error) {
+                    console.error('Error reading checksum file:', error);
+                }
+            }
+
+            // Download combined file
+            downloadBlob(combinedBlob, originalName);
+            showToast('Files joined successfully!', 'success');
+        }
+
+        // Helper function to read file as ArrayBuffer
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        // MD5 Calculation
+        async function calculateMD5(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const arrayBuffer = reader.result;
+                    const hash = MD5(arrayBuffer);
+                    resolve(hash);
+                };
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(blob);
+            });
+        }
+
+        // Simple MD5 implementation
+        function MD5(data) {
+            function rotateLeft(value, shift) {
+                return (value << shift) | (value >>> (32 - shift));
+            }
+
+            function addUnsigned(x, y) {
+                const lsw = (x & 0xFFFF) + (y & 0xFFFF);
+                const msw = (x >> 16) + (y >> 16) + (lsw >> 16);
+                return (msw << 16) | (lsw & 0xFFFF);
+            }
+
+            function md5_F(x, y, z) { return (x & y) | ((~x) & z); }
+            function md5_G(x, y, z) { return (x & z) | (y & (~z)); }
+            function md5_H(x, y, z) { return x ^ y ^ z; }
+            function md5_I(x, y, z) { return y ^ (x | (~z)); }
+
+            function md5_FF(a, b, c, d, x, s, ac) {
+                a = addUnsigned(a, addUnsigned(addUnsigned(md5_F(b, c, d), x), ac));
+                return addUnsigned(rotateLeft(a, s), b);
+            }
+
+            function md5_GG(a, b, c, d, x, s, ac) {
+                a = addUnsigned(a, addUnsigned(addUnsigned(md5_G(b, c, d), x), ac));
+                return addUnsigned(rotateLeft(a, s), b);
+            }
+
+            function md5_HH(a, b, c, d, x, s, ac) {
+                a = addUnsigned(a, addUnsigned(addUnsigned(md5_H(b, c, d), x), ac));
+                return addUnsigned(rotateLeft(a, s), b);
+            }
+
+            function md5_II(a, b, c, d, x, s, ac) {
+                a = addUnsigned(a, addUnsigned(addUnsigned(md5_I(b, c, d), x), ac));
+                return addUnsigned(rotateLeft(a, s), b);
+            }
+
+            function convertToWordArray(data) {
+                let array;
+                if (data instanceof ArrayBuffer) {
+                    array = new Uint8Array(data);
+                } else {
+                    array = new Uint8Array(data.length);
+                    for (let i = 0; i < data.length; i++) {
+                        array[i] = data.charCodeAt(i);
+                    }
+                }
+
+                const wordArray = [];
+                for (let i = 0; i < array.length; i++) {
+                    const j = i >> 2;
+                    if (wordArray.length <= j) wordArray[j] = 0;
+                    wordArray[j] |= array[i] << ((i % 4) * 8);
+                }
+                return wordArray;
+            }
+
+            const x = convertToWordArray(data);
+            const len = (data instanceof ArrayBuffer ? data.byteLength : data.length) * 8;
+
+            x[len >> 5] |= 0x80 << (len % 32);
+            x[(((len + 64) >>> 9) << 4) + 14] = len;
+
+            let a = 0x67452301;
+            let b = 0xEFCDAB89;
+            let c = 0x98BADCFE;
+            let d = 0x10325476;
+
+            for (let i = 0; i < x.length; i += 16) {
+                const olda = a;
+                const oldb = b;
+                const oldc = c;
+                const oldd = d;
+
+                a = md5_FF(a, b, c, d, x[i + 0], 7, 0xD76AA478);
+                d = md5_FF(d, a, b, c, x[i + 1], 12, 0xE8C7B756);
+                c = md5_FF(c, d, a, b, x[i + 2], 17, 0x242070DB);
+                b = md5_FF(b, c, d, a, x[i + 3], 22, 0xC1BDCEEE);
+                a = md5_FF(a, b, c, d, x[i + 4], 7, 0xF57C0FAF);
+                d = md5_FF(d, a, b, c, x[i + 5], 12, 0x4787C62A);
+                c = md5_FF(c, d, a, b, x[i + 6], 17, 0xA8304613);
+                b = md5_FF(b, c, d, a, x[i + 7], 22, 0xFD469501);
+                a = md5_FF(a, b, c, d, x[i + 8], 7, 0x698098D8);
+                d = md5_FF(d, a, b, c, x[i + 9], 12, 0x8B44F7AF);
+                c = md5_FF(c, d, a, b, x[i + 10], 17, 0xFFFF5BB1);
+                b = md5_FF(b, c, d, a, x[i + 11], 22, 0x895CD7BE);
+                a = md5_FF(a, b, c, d, x[i + 12], 7, 0x6B901122);
+                d = md5_FF(d, a, b, c, x[i + 13], 12, 0xFD987193);
+                c = md5_FF(c, d, a, b, x[i + 14], 17, 0xA679438E);
+                b = md5_FF(b, c, d, a, x[i + 15], 22, 0x49B40821);
+
+                a = md5_GG(a, b, c, d, x[i + 1], 5, 0xF61E2562);
+                d = md5_GG(d, a, b, c, x[i + 6], 9, 0xC040B340);
+                c = md5_GG(c, d, a, b, x[i + 11], 14, 0x265E5A51);
+                b = md5_GG(b, c, d, a, x[i + 0], 20, 0xE9B6C7AA);
+                a = md5_GG(a, b, c, d, x[i + 5], 5, 0xD62F105D);
+                d = md5_GG(d, a, b, c, x[i + 10], 9, 0x02441453);
+                c = md5_GG(c, d, a, b, x[i + 15], 14, 0xD8A1E681);
+                b = md5_GG(b, c, d, a, x[i + 4], 20, 0xE7D3FBC8);
+                a = md5_GG(a, b, c, d, x[i + 9], 5, 0x21E1CDE6);
+                d = md5_GG(d, a, b, c, x[i + 14], 9, 0xC33707D6);
+                c = md5_GG(c, d, a, b, x[i + 3], 14, 0xF4D50D87);
+                b = md5_GG(b, c, d, a, x[i + 8], 20, 0x455A14ED);
+                a = md5_GG(a, b, c, d, x[i + 13], 5, 0xA9E3E905);
+                d = md5_GG(d, a, b, c, x[i + 2], 9, 0xFCEFA3F8);
+                c = md5_GG(c, d, a, b, x[i + 7], 14, 0x676F02D9);
+                b = md5_GG(b, c, d, a, x[i + 12], 20, 0x8D2A4C8A);
+
+                a = md5_HH(a, b, c, d, x[i + 5], 4, 0xFFFA3942);
+                d = md5_HH(d, a, b, c, x[i + 8], 11, 0x8771F681);
+                c = md5_HH(c, d, a, b, x[i + 11], 16, 0x6D9D6122);
+                b = md5_HH(b, c, d, a, x[i + 14], 23, 0xFDE5380C);
+                a = md5_HH(a, b, c, d, x[i + 1], 4, 0xA4BEEA44);
+                d = md5_HH(d, a, b, c, x[i + 4], 11, 0x4BDECFA9);
+                c = md5_HH(c, d, a, b, x[i + 7], 16, 0xF6BB4B60);
+                b = md5_HH(b, c, d, a, x[i + 10], 23, 0xBEBFBC70);
+                a = md5_HH(a, b, c, d, x[i + 13], 4, 0x289B7EC6);
+                d = md5_HH(d, a, b, c, x[i + 0], 11, 0xEAA127FA);
+                c = md5_HH(c, d, a, b, x[i + 3], 16, 0xD4EF3085);
+                b = md5_HH(b, c, d, a, x[i + 6], 23, 0x04881D05);
+                a = md5_HH(a, b, c, d, x[i + 9], 4, 0xD9D4D039);
+                d = md5_HH(d, a, b, c, x[i + 12], 11, 0xE6DB99E5);
+                c = md5_HH(c, d, a, b, x[i + 15], 16, 0x1FA27CF8);
+                b = md5_HH(b, c, d, a, x[i + 2], 23, 0xC4AC5665);
+
+                a = md5_II(a, b, c, d, x[i + 0], 6, 0xF4292244);
+                d = md5_II(d, a, b, c, x[i + 7], 10, 0x432AFF97);
+                c = md5_II(c, d, a, b, x[i + 14], 15, 0xAB9423A7);
+                b = md5_II(b, c, d, a, x[i + 5], 21, 0xFC93A039);
+                a = md5_II(a, b, c, d, x[i + 12], 6, 0x655B59C3);
+                d = md5_II(d, a, b, c, x[i + 3], 10, 0x8F0CCC92);
+                c = md5_II(c, d, a, b, x[i + 10], 15, 0xFFEFF47D);
+                b = md5_II(b, c, d, a, x[i + 1], 21, 0x85845DD1);
+                a = md5_II(a, b, c, d, x[i + 8], 6, 0x6FA87E4F);
+                d = md5_II(d, a, b, c, x[i + 15], 10, 0xFE2CE6E0);
+                c = md5_II(c, d, a, b, x[i + 6], 15, 0xA3014314);
+                b = md5_II(b, c, d, a, x[i + 13], 21, 0x4E0811A1);
+                a = md5_II(a, b, c, d, x[i + 4], 6, 0xF7537E82);
+                d = md5_II(d, a, b, c, x[i + 11], 10, 0xBD3AF235);
+                c = md5_II(c, d, a, b, x[i + 2], 15, 0x2AD7D2BB);
+                b = md5_II(b, c, d, a, x[i + 9], 21, 0xEB86D391);
+
+                a = addUnsigned(a, olda);
+                b = addUnsigned(b, oldb);
+                c = addUnsigned(c, oldc);
+                d = addUnsigned(d, oldd);
+            }
+
+            function wordToHex(value) {
+                let hex = '';
+                for (let i = 0; i < 4; i++) {
+                    const byte = (value >>> (i * 8)) & 0xFF;
+                    hex += ('0' + byte.toString(16)).slice(-2);
+                }
+                return hex;
+            }
+
+            return (wordToHex(a) + wordToHex(b) + wordToHex(c) + wordToHex(d)).toLowerCase();
+        }
+
+        // Display Chunks
+        function displayChunks() {
+            const chunksList = document.getElementById('chunksList');
+            const chunksSection = document.getElementById('chunksSection');
+
+            chunksList.innerHTML = '';
+
+            appState.chunks.forEach((chunk, index) => {
+                const chunkItem = document.createElement('div');
+                chunkItem.className = 'chunk-item';
+                chunkItem.innerHTML = `
+                    <div class="chunk-info">
+                        <div class="chunk-name">${chunk.name}</div>
+                        <div class="chunk-size">${formatFileSize(chunk.size)}${chunk.md5 ? ' • MD5: ' + chunk.md5.substring(0, 8) + '...' : ''}</div>
+                    </div>
+                    <div class="chunk-actions">
+                        <button class="btn-icon" onclick="downloadChunk(${index})" title="Download chunk">
+                            💾
+                        </button>
+                    </div>
+                `;
+                chunksList.appendChild(chunkItem);
+            });
+
+            chunksSection.style.display = 'block';
+            document.getElementById('fileInfoSection').style.display = 'none';
+        }
+
+        // Download Functions
+        function downloadChunk(index) {
+            const chunk = appState.chunks[index];
+            downloadBlob(chunk.blob, chunk.name);
+            showToast(`Downloaded ${chunk.name}`, 'success');
+        }
+
+        function downloadAllChunks() {
+            appState.chunks.forEach((chunk, index) => {
+                setTimeout(() => {
+                    downloadBlob(chunk.blob, chunk.name);
+                }, index * 100);
+            });
+            showToast(`Downloading ${appState.chunks.length} chunks...`, 'info');
+        }
+
+        function downloadChecksumFile() {
+            if (appState.checksumFile) {
+                downloadBlob(appState.checksumFile.blob, appState.checksumFile.name);
+                showToast('Checksum file downloaded', 'success');
+            } else {
+                showToast('No checksum file available', 'warning');
+            }
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Progress Management
+        function showProgress() {
+            document.getElementById('progressSection').classList.add('active');
+            document.getElementById('processBtn').disabled = true;
+        }
+
+        function hideProgress() {
+            document.getElementById('progressSection').classList.remove('active');
+            document.getElementById('processBtn').disabled = false;
+        }
+
+        function updateProgress(percentage, text, stats) {
+            const progressBar = document.getElementById('progressBar');
+            const progressText = document.getElementById('progressText');
+            const progressStats = document.getElementById('progressStats');
+
+            progressBar.style.width = percentage + '%';
+            progressBar.textContent = Math.round(percentage) + '%';
+            progressText.textContent = text;
+            progressStats.textContent = stats;
+        }
+
+        // Toast Notifications
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+
+            const icons = {
+                success: '✓',
+                error: '✕',
+                warning: '⚠',
+                info: 'ℹ'
+            };
+
+            toast.innerHTML = `
+                <span class="toast-icon">${icons[type]}</span>
+                <span class="toast-message">${message}</span>
+                <button class="toast-close" onclick="this.parentElement.remove()">✕</button>
+            `;
+
+            document.getElementById('toastContainer').appendChild(toast);
+
+            setTimeout(() => {
+                toast.remove();
+            }, 5000);
+        }
+
+        // Modal Functions
+        function showModal(title, message, onConfirm) {
+            document.getElementById('modalHeader').textContent = title;
+            document.getElementById('modalBody').textContent = message;
+            document.getElementById('modalOverlay').classList.add('active');
+
+            document.getElementById('modalConfirmBtn').onclick = () => {
+                closeModal();
+                if (onConfirm) onConfirm();
+            };
+        }
+
+        function closeModal() {
+            document.getElementById('modalOverlay').classList.remove('active');
+        }
+
+        // User Guide Toggle
+        function toggleGuide() {
+            const content = document.getElementById('guideContent');
+            const icon = document.getElementById('guideIcon');
+
+            content.classList.toggle('active');
+            icon.classList.toggle('active');
+        }
+
+        // Utility Functions
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function resetApp() {
+            appState.currentFile = null;
+            appState.chunks = [];
+            appState.selectedFiles = [];
+            appState.checksumFile = null;
+
+            document.getElementById('fileInfoSection').style.display = 'none';
+            document.getElementById('chunksSection').style.display = 'none';
+            document.getElementById('fileInput').value = '';
+
+            hideProgress();
+        }
+    </script>
+</body>
+</html>
